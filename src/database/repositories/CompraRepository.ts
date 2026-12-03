@@ -236,4 +236,35 @@ export class CompraRepository {
 
     return result.changes > 0;
   }
+
+  /**
+   * Exclusão definitiva (hard delete): remove permanentemente compras na lixeira
+   * cujo prazo de 10 dias (expires_at) já expirou, juntamente com seus itens.
+   */
+  static async purgeExpiredTrash(): Promise<number> {
+    const db = await getDatabase();
+    let purgedCount = 0;
+
+    await db.withTransactionAsync(async () => {
+      await db.runAsync(
+        `DELETE FROM itens_compra
+         WHERE compra_id IN (
+           SELECT id
+           FROM compras
+           WHERE deleted_at IS NOT NULL
+             AND datetime(expires_at) <= datetime('now', 'localtime')
+         )`
+      );
+
+      const result = await db.runAsync(
+        `DELETE FROM compras
+         WHERE deleted_at IS NOT NULL
+           AND datetime(expires_at) <= datetime('now', 'localtime')`
+      );
+
+      purgedCount = result.changes;
+    });
+
+    return purgedCount;
+  }
 }

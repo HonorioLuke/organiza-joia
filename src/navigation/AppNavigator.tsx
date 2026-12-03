@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   ActivityIndicator,
+  AppState,
+  AppStateStatus,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -19,6 +21,7 @@ import { HistoricoClienteScreen } from '../screens/HistoricoClienteScreen';
 import { LixeiraScreen } from '../screens/LixeiraScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { NovaCompraScreen } from '../screens/NovaCompraScreen';
+import { LixeiraService } from '../services/LixeiraService';
 import { theme } from '../theme/theme';
 
 export type RootStackParamList = {
@@ -122,6 +125,33 @@ const MainTabNavigator: React.FC = () => {
 
 export const AppNavigator: React.FC = () => {
   const { isAuthenticated, isInitializing } = useAuth();
+
+  useEffect(() => {
+    if (isInitializing) return;
+
+    const executarLimpezaAutomatica = () => {
+      LixeiraService.limparExpirados().catch((error) => {
+        console.error('Erro na limpeza automática da lixeira:', error);
+      });
+    };
+
+    // 1. Executa ao abrir o aplicativo
+    executarLimpezaAutomatica();
+
+    // 2. Executa sempre que o aplicativo retornar ao primeiro plano
+    const subscription = AppState.addEventListener(
+      'change',
+      (nextAppState: AppStateStatus) => {
+        if (nextAppState === 'active') {
+          executarLimpezaAutomatica();
+        }
+      }
+    );
+
+    return () => {
+      subscription.remove();
+    };
+  }, [isInitializing]);
 
   if (isInitializing) {
     return (

@@ -7,12 +7,14 @@ jest.mock('../database/repositories/CompraRepository', () => ({
     softDelete: jest.fn(),
     findInTrash: jest.fn(),
     restoreFromTrash: jest.fn(),
+    purgeExpiredTrash: jest.fn(),
   },
 }));
 
-describe('LixeiraService - Exclusão Lógica e Restauração (10 Dias)', () => {
+describe('LixeiraService - Exclusão Lógica, Restauração e Expurgo Automático (10 Dias)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (CompraRepository.purgeExpiredTrash as jest.Mock).mockResolvedValue(0);
   });
 
   it('deve enviar uma compra ativa para a lixeira', async () => {
@@ -47,18 +49,40 @@ describe('LixeiraService - Exclusão Lógica e Restauração (10 Dias)', () => {
     expect(CompraRepository.softDelete).not.toHaveBeenCalled();
   });
 
+  it('deve executar o expurgo automático antes de listar os itens da lixeira', async () => {
+    (CompraRepository.purgeExpiredTrash as jest.Mock).mockResolvedValue(2);
+    (CompraRepository.findInTrash as jest.Mock).mockResolvedValue([
+      {
+        id: 20,
+        cliente_id: 1,
+        cliente_nome: 'Maria',
+        data_compra: '2026-11-25',
+        valor_total: 320,
+        dias_restantes: 8,
+      },
+    ]);
+
+    const itens = await LixeiraService.listarLixeira();
+
+    expect(CompraRepository.purgeExpiredTrash).toHaveBeenCalledTimes(1);
+    expect(CompraRepository.findInTrash).toHaveBeenCalledTimes(1);
+    expect(itens).toHaveLength(1);
+  });
+
   it('deve restaurar uma compra válida dentro do prazo de 10 dias', async () => {
     (CompraRepository.restoreFromTrash as jest.Mock).mockResolvedValue(true);
 
     await expect(LixeiraService.restaurarCompra(15)).resolves.toBeUndefined();
+    expect(CompraRepository.purgeExpiredTrash).toHaveBeenCalledTimes(1);
     expect(CompraRepository.restoreFromTrash).toHaveBeenCalledWith(15);
   });
 
-  it('deve bloquear a restauração quando o prazo de 10 dias tiver expirado', async () => {
+  it('deve bloquear a restauração e informar remoção permanente quando o prazo de 10 dias expirar', async () => {
+    (CompraRepository.purgeExpiredTrash as jest.Mock).mockResolvedValue(1);
     (CompraRepository.restoreFromTrash as jest.Mock).mockResolvedValue(false);
 
     await expect(LixeiraService.restaurarCompra(15)).rejects.toThrow(
-      'Não foi possível restaurar a compra. O prazo de 10 dias pode ter expirado.'
+      'Não foi possível restaurar a compra. O prazo de 10 dias expirou e o registro foi removido permanentemente.'
     );
   });
 });
