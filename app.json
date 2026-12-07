@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "joias-crm",
+    "name": "Organiza Joias",
     "slug": "joias-crm",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/app-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
@@ -12,12 +12,12 @@
     "android": {
       "softwareKeyboardLayoutMode": "resize",
       "package": "com.honorio.joiascrm",
-        "adaptiveIcon": {
-          "backgroundColor": "#E6F4FE",
-          "foregroundImage": "./assets/android-icon-foreground.png",
-          "backgroundImage": "./assets/android-icon-background.png",
-          "monochromeImage": "./assets/android-icon-monochrome.png"
-        },
+      "adaptiveIcon": {
+        "backgroundColor": "#FDF8F2",
+        "foregroundImage": "./assets/app-icon.png",
+        // "backgroundImage": "./assets/android-icon-background.png",
+        // "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -26,6 +26,12 @@
     "plugins": [
       "expo-sqlite",
       "expo-secure-store"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "347420f7-6f3a-4230-a25f-64ceacc2718c"
+      }
+    },
+    "owner": "honorio_luke"
   }
 }
