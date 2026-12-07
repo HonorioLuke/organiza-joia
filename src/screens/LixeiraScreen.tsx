@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  RefreshControl,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -22,6 +23,7 @@ import {
 export const LixeiraScreen: React.FC = () => {
   const [itensLixeira, setItensLixeira] = useState<CompraLixeira[]>([]);
   const [carregando, setCarregando] = useState<boolean>(true);
+  const [atualizando, setAtualizando] = useState<boolean>(false);
   const [restaurandoId, setRestaurandoId] = useState<number | null>(null);
   const [feedbackSucesso, setFeedbackSucesso] = useState<string | null>(null);
 
@@ -41,6 +43,12 @@ export const LixeiraScreen: React.FC = () => {
       carregarLixeira();
     }, [carregarLixeira])
   );
+
+  const handleRefresh = async () => {
+    setAtualizando(true);
+    await carregarLixeira();
+    setAtualizando(false);
+  };
 
   const handleRestaurar = async (compra: CompraLixeira) => {
     if (restaurandoId !== null) return;
@@ -136,7 +144,6 @@ export const LixeiraScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      {/* Banner explicativo do prazo de retenção de 10 dias (Tela 06) */}
       <View style={styles.infoBanner}>
         <Ionicons
           name="information-circle-outline"
@@ -150,7 +157,6 @@ export const LixeiraScreen: React.FC = () => {
         </Text>
       </View>
 
-      {/* Confirmação visual em verde ao restaurar */}
       {feedbackSucesso ? (
         <View style={styles.successBanner}>
           <Ionicons
@@ -173,6 +179,14 @@ export const LixeiraScreen: React.FC = () => {
           renderItem={renderTrashItem}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={atualizando}
+              onRefresh={handleRefresh}
+              colors={[theme.colors.primary]}
+              tintColor={theme.colors.primary}
+            />
+          }
           ListEmptyComponent={
             <View style={styles.emptyCard}>
               <Ionicons

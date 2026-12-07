@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  RefreshControl,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -34,6 +35,7 @@ export const HistoricoClienteScreen: React.FC<Props> = ({
   const [quantidadeCompras, setQuantidadeCompras] = useState<number>(0);
   const [compras, setCompras] = useState<Compra[]>([]);
   const [carregando, setCarregando] = useState<boolean>(true);
+  const [atualizando, setAtualizando] = useState<boolean>(false);
   const [erro, setErro] = useState<string | null>(null);
 
   const carregarHistorico = useCallback(async () => {
@@ -60,6 +62,12 @@ export const HistoricoClienteScreen: React.FC<Props> = ({
       carregarHistorico();
     }, [carregarHistorico])
   );
+
+  const handleRefresh = async () => {
+    setAtualizando(true);
+    await carregarHistorico();
+    setAtualizando(false);
+  };
 
   const renderCompraItem = ({ item }: { item: Compra }) => {
     const qtdItens = item.quantidade_itens ?? 0;
@@ -138,6 +146,14 @@ export const HistoricoClienteScreen: React.FC<Props> = ({
           renderItem={renderCompraItem}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={atualizando}
+              onRefresh={handleRefresh}
+              colors={[theme.colors.primary]}
+              tintColor={theme.colors.primary}
+            />
+          }
           ListHeaderComponent={
             <View>
               <View style={styles.summaryCard}>
