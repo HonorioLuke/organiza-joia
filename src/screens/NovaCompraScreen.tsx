@@ -1,4 +1,5 @@
 import React, { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
+import { CommonActions } from '@react-navigation/native';
 import {
   ActivityIndicator,
   Alert,
@@ -150,9 +151,18 @@ export const NovaCompraScreen: React.FC<Props> = ({ route, navigation }) => {
           {
             text: 'OK',
             onPress: () => {
-              navigation.replace('HistoricoCliente', {
-                clienteId: compraSalva.cliente_id,
-              });
+              navigation.dispatch(
+                CommonActions.reset({
+                  index: 1,
+                  routes: [
+                    { name: 'MainTabs' },
+                    {
+                      name: 'HistoricoCliente',
+                      params: { clienteId: compraSalva.cliente_id },
+                    },
+                  ],
+                })
+              );
             },
           },
         ],
